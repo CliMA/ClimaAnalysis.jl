@@ -2375,6 +2375,31 @@ end
         conversion_function = (data) -> 2 * data,
     )
 
+    # In-place conversion
+    var_inplace = ClimaAnalysis.remake(var_with_unitful)
+    @test isnothing(ClimaAnalysis.convert_units!(var_inplace, "cm/s"))
+    @test var_inplace.data == 100 .* var_with_unitful.data
+    @test var_inplace.attributes["units"] == "cm/s"
+    # The source variable is untouched
+    @test var_with_unitful.attributes["units"] == "m/s"
+
+    # In-place conversion with a conversion function
+    var_inplace_custom = ClimaAnalysis.remake(var_with_unitful)
+    @test isnothing(
+        ClimaAnalysis.convert_units!(
+            var_inplace_custom,
+            "bob",
+            conversion_function = (data) -> 2 * data,
+        ),
+    )
+    @test var_inplace_custom.data == 2 .* var_with_unitful.data
+    @test var_inplace_custom.attributes["units"] == "bob"
+
+    # In-place conversion fails for unparseable units without a conversion function
+    @test_throws ErrorException ClimaAnalysis.convert_units!(
+        ClimaAnalysis.remake(var_with_unitful),
+        "bob",
+    )
 end
 
 @testset "Integrating on lat and lon" begin

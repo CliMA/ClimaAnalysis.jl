@@ -3,6 +3,11 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+## New features
+
+- Added `Var.convert_units!`, the in-place version of `Var.convert_units`, which
+  avoids allocating a new `OutputVar`.
+
 v0.5.25
 -------
 
