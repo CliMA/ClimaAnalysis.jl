@@ -90,6 +90,7 @@ Base.permutedims(var::OutputVar, perm)
 Var.reordered_as
 Var.resampled_as
 Var.convert_units
+Var.convert_units!
 Var.set_units
 Var.set_units!
 Var.convert_dim_units
