@@ -31,6 +31,7 @@ export OutputVar,
     average_x,
     average_y,
     average_xy,
+    altitude_average,
     average_time,
     average_lonlat,
     weighted_average_lonlat,
@@ -925,6 +926,24 @@ Return a new OutputVar where the values along the `y` dimension are averaged ari
 function average_y(var::OutputVar; ignore_nan = true)
     reduced_var = _reduce_over(ignore_nan ? nanmean : mean, "y", var)
     _update_long_name_generic!(reduced_var, var, "y", "averaged")
+    return reduced_var
+end
+
+"""
+    altitude_average(var::OutputVar; ignore_nan = true)
+
+Return a new `OutputVar` where the values along the altitude dimension are averaged
+arithmetically.
+
+If `ignore_nan` is `false`, a `NaN` anywhere along the altitude dimension makes the
+corresponding average `NaN`.
+
+See also [`Var.average_x`](@ref) and [`Var.average_y`](@ref).
+"""
+function altitude_average(var::OutputVar; ignore_nan = true)
+    reduced_var =
+        _reduce_over(ignore_nan ? nanmean : mean, altitude_name(var), var)
+    _update_long_name_generic!(reduced_var, var, altitude_name(var), "averaged")
     return reduced_var
 end
 
