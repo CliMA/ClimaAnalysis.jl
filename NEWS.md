@@ -3,6 +3,11 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+## New features
+
+- Added `Var.altitude_average`, which averages an `OutputVar` along the altitude
+  dimension.
+
 v0.5.25
 -------
 

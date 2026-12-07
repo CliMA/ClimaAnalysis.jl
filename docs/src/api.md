@@ -52,6 +52,7 @@ Var.weighted_average_lonlat
 Var.average_x
 Var.average_y
 Var.average_xy
+Var.altitude_average
 Var.average_time
 Var.variance_lon
 Var.variance_lat

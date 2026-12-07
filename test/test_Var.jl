@@ -907,6 +907,44 @@ end
     @test avg_var.attributes["long_name"] == "hi"
 end
 
+@testset "Average over altitude" begin
+    lon = [0.0, 10.0]
+    z = [0.0, 100.0, 200.0]
+    data = reshape(1.0:(length(lon) * length(z)), (length(lon), length(z)))
+    var =
+        TemplateVar() |>
+        add_dim("lon", lon, units = "deg") |>
+        add_dim("z", z, units = "m") |>
+        add_attribs(long_name = "hi") |>
+        add_data(data = data) |>
+        initialize
+
+    avg_var = ClimaAnalysis.altitude_average(var)
+    @test avg_var.data ≈ [3.0, 4.0]
+    @test collect(keys(avg_var.dims)) == ["lon"]
+    @test occursin("averaged over z", avg_var.attributes["long_name"])
+
+    # NaNs are ignored by default
+    nan_data = collect(data)
+    nan_data[1, 1] = NaN
+    nan_var = ClimaAnalysis.remake(var, data = nan_data)
+    @test ClimaAnalysis.altitude_average(nan_var).data ≈ [4.0, 4.0]
+
+    # NaNs propagate when ignore_nan = false
+    not_ignored = ClimaAnalysis.altitude_average(nan_var, ignore_nan = false)
+    @test isnan(not_ignored.data[1])
+    @test not_ignored.data[2] == 4.0
+
+    # Requires an altitude dimension
+    var_no_altitude =
+        TemplateVar() |>
+        add_dim("lon", lon, units = "deg") |>
+        add_attribs(long_name = "hi") |>
+        add_data(data = lon) |>
+        initialize
+    @test_throws ErrorException ClimaAnalysis.altitude_average(var_no_altitude)
+end
+
 @testset "Average over lon and lat" begin
     # no nan var
     lon = [-20.0, -10.0, 0.0, 10.0, 20.0]
