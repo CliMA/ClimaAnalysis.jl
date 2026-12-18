@@ -3,6 +3,11 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+## Bug fixes
+
+- `resampled_as` no longer copies the data of the source `OutputVar` when both
+  `OutputVar`s have a start date.
+
 v0.5.25
 -------
 
