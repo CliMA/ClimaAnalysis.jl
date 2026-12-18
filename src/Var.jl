@@ -1967,6 +1967,7 @@ function _ensure_consistent_reference_date(
                 src_var;
                 attributes = src_var_attribs,
                 dims = src_var_dims,
+                data = src_var.data,
             )
             set_reference_date!(src_var, dest_ref_date)
             return src_var
