@@ -3,6 +3,9 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+v0.5.26
+-------
+
 ## Turn off caching in `SimDir`
 
 `SimDir` now accepts the keyword argument `cache`. With `cache = false`, `get`
