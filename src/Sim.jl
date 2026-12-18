@@ -12,9 +12,16 @@ import ..Utils
 import ..Var: OutputVar
 
 """
-    SimDir(simulation_path::String)
+    SimDir(simulation_path::String; cache = true)
 
 Object that describes all the `ClimaAtmos` output found in the given `simulation_path`.
+
+If `cache` is `true`, every `OutputVar` read by `get` is stored in the `SimDir` and reused
+by later calls. If `cache` is `false`, `get` reads the `OutputVar` from the files on every
+call and does not store it.
+
+!!! compat "`cache` keyword argument"
+    The keyword argument `cache` is introduced after ClimaAnalysis v0.5.25.
 """
 struct SimDir{DV <: Dict, DOV <: Dict}
 
@@ -29,9 +36,12 @@ struct SimDir{DV <: Dict, DOV <: Dict}
 
     "List of files that ClimaAtmos knows how to process"
     allfiles::Set{String}
+
+    "Whether `get` stores the `OutputVar`s it reads in `vars`"
+    cache::Bool
 end
 
-function SimDir(simulation_path::String)
+function SimDir(simulation_path::String; cache = true)
 
     variable_paths = Dict()
     vars = Dict()
@@ -96,7 +106,7 @@ function SimDir(simulation_path::String)
             end
         end
     end
-    return SimDir(simulation_path, variable_paths, vars, allfiles)
+    return SimDir(simulation_path, variable_paths, vars, allfiles, cache)
 end
 
 """
@@ -203,7 +213,9 @@ Base.show(io::IO, simdir::SimDir) = summary(io, simdir)
 Return a `OutputVar` for the corresponding combination of `short_name`, `reduction`,
 `period` (if it exists), and `coord_type` (if it exists).
 
-The variable is read only once and saved into the `simdir`.
+If `simdir` caches variables (the default, see [`SimDir`](@ref)), the variable is read only
+once and saved into the `simdir`. Otherwise, the variable is read from the files on every
+call.
 
 Keyword arguments
 ==================
@@ -268,14 +280,16 @@ function get(
         end
     end
 
-    # Variable has not been read before. Read it now.
-    if isnothing(simdir.vars[short_name][reduction][period][coord_type])
+    var = simdir.vars[short_name][reduction][period][coord_type]
+    if isnothing(var)
         file_path =
             simdir.variable_paths[short_name][reduction][period][coord_type]
-        simdir.vars[short_name][reduction][period][coord_type] =
-            OutputVar(file_path)
+        var = OutputVar(file_path)
+        if simdir.cache
+            simdir.vars[short_name][reduction][period][coord_type] = var
+        end
     end
-    return simdir.vars[short_name][reduction][period][coord_type]
+    return var
 end
 
 """

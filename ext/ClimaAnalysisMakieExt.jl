@@ -646,7 +646,8 @@ end
                             model_names = ["CliMA"],
                             ploc = (1, 1),
                             best_and_worst_category_name = "ANN",
-                            legend_text_width = 10)
+                            legend_text_width = 10,
+                            plot_legend = true)
 
 Plot a Tukey style boxplot for each category in `rmse_var`.
 
@@ -657,6 +658,11 @@ plotted on the boxplot.
 
 The parameter `ploc` determines where to place the plot on the figure. The parameter
 `legend_text_width` determines the number of characters on each line in the legend.
+
+If `plot_legend` is `false`, the legend is not drawn.
+
+!!! compat "`plot_legend` keyword argument"
+    The keyword argument `plot_legend` is introduced after ClimaAnalysis v0.5.25.
 """
 function Visualize.plot_boxplot!(
     fig,
@@ -665,6 +671,7 @@ function Visualize.plot_boxplot!(
     ploc = (1, 1),
     best_and_worst_category_name = "ANN",
     legend_text_width = 10,
+    plot_legend = true,
 )
     # Unit checking
     ClimaAnalysis.Leaderboard._unit_check(rmse_var)
@@ -788,9 +795,11 @@ function Visualize.plot_boxplot!(
             (name -> rstrip(name, '\n')),
         names_on_legend,
     )
-    # Hack to make legend appear better
-    Makie.axislegend(ax, pts_on_boxplot, names_on_legend)
-    Makie.scatter!(ax, [num_cats + 2.5], [0.1], markersize = 0.01)
+    if plot_legend
+        # Hack to make legend appear better with an invisible point
+        Makie.axislegend(ax, pts_on_boxplot, names_on_legend)
+        Makie.scatter!(ax, [num_cats + 2.5], [0.1], markersize = 0.01)
+    end
 end
 
 """

@@ -3,6 +3,33 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+v0.5.26
+-------
+
+## Turn off caching in `SimDir`
+
+`SimDir` now accepts the keyword argument `cache`. With `cache = false`, `get`
+reads the `OutputVar` from the files on every call and does not store it in
+memory. By default, `cache = true`.
+
+```julia
+simdir = ClimaAnalysis.SimDir("simulation_output"; cache = false)
+```
+
+## Turn off the legend of `plot_boxplot!`
+
+`Visualize.plot_boxplot!` now accepts the keyword argument `plot_legend`. With
+`plot_legend = false`, the legend is not drawn inside the axis.
+
+```julia
+ClimaAnalysis.Visualize.plot_boxplot!(fig, rmse_var, plot_legend = false)
+```
+
+## Bug fixes
+
+- `resampled_as` no longer copies the data of the source `OutputVar` when both
+  `OutputVar`s have a start date.
+
 v0.5.25
 -------
 

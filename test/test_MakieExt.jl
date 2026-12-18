@@ -246,6 +246,19 @@ import ClimaAnalysis.Template:
     output_name = joinpath(tmp_dir, "test_boxplots.png")
     Makie.save(output_name, fig)
 
+    # Box plot with the legend outside of the axis
+    fig = Makie.Figure(; fontsize = 20)
+    ClimaAnalysis.Visualize.plot_boxplot!(
+        fig,
+        rmse_var,
+        model_names = ["CliMA"],
+        best_and_worst_category_name = "ANN",
+        plot_legend = false,
+    )
+    Makie.Legend(fig[1, 2], Makie.content(fig[1, 1]))
+    output_name = joinpath(tmp_dir, "test_boxplot_no_legend.png")
+    Makie.save(output_name, fig)
+
     # Plotting leaderboard
     csv_file_path = joinpath(@__DIR__, "sample_data/test_csv.csv")
     rmse_var = ClimaAnalysis.read_rmses(csv_file_path, "ta")

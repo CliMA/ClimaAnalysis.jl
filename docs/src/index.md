@@ -90,6 +90,16 @@ files when stitching them. Stitching the datasets is not possible when the start
 not the same, the names of the time dimension are not the same across the datasets, the time
 dimension does not exist, or the times are not in sequential order.
 
+By default, `SimDir` caches every `OutputVar` read by `get`, so getting the same variable
+again does not read the files again. To avoid keeping every variable read from a long-lived
+`SimDir` in memory, you can pass `cache = false` when constructing a `SimDir`
+
+```julia
+simdir = ClimaAnalysis.SimDir("simulation_output"; cache = false)
+```
+
+With `cache = false`, `get` reads the variable from the files on every call.
+
 Let us learn about ` OutputVar`s
 
 ### `OutputVar`
