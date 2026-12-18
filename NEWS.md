@@ -3,6 +3,16 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+## Turn off caching in `SimDir`
+
+`SimDir` now accepts the keyword argument `cache`. With `cache = false`, `get`
+reads the `OutputVar` from the files on every call and does not store it in
+memory. By default, `cache = true`.
+
+```julia
+simdir = ClimaAnalysis.SimDir("simulation_output"; cache = false)
+```
+
 ## Bug fixes
 
 - `resampled_as` no longer copies the data of the source `OutputVar` when both
