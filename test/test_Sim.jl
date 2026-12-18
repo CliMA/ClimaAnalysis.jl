@@ -107,6 +107,7 @@ end
         Dict(),
         Dict(),
         Set(),
+        true,
     )
     @test sprint(summary, simdir) == "Output directory: path\nVariables:"
 end
@@ -206,6 +207,23 @@ end
     )
     @test !ClimaAnalysis.has_pressure(thetaa_var)
     @test ClimaAnalysis.has_pressure(thetaa_var_pressure_coords)
+end
+
+@testset "SimDir caching" begin
+    simulation_path = joinpath(@__DIR__, "sample_data")
+
+    # Caching is on by default
+    simdir = ClimaAnalysis.SimDir(simulation_path)
+    @test simdir.cache
+    orog = get(simdir, "orog")
+    @test get(simdir, "orog") === orog
+
+    simdir = ClimaAnalysis.SimDir(simulation_path, cache = false)
+    @test !simdir.cache
+    orog = get(simdir, "orog")
+    orog2 = get(simdir, "orog")
+    @test isequal(orog, orog2)
+    @test orog !== orog2
 end
 
 @testset "SimDir with stitching" begin
