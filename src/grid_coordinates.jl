@@ -9,8 +9,9 @@ const PRESSURE_NAMES = ["pfull", "pressure_level"]
 """
     conventional_dim_name(dim_name::AbstractString)
 
-Return the type of dimension as a string from longitude, latitude, time, date,
-altitude, or pressure if possible or `dim_name` as a string otherwise.
+Return the conventional name of `dim_name`, which is one of `"longitude"`,
+`"latitude"`, `"time"`, `"date"`, `"altitude"`, or `"pressure"`, or return
+`dim_name` itself if it has none.
 """
 function conventional_dim_name(dim_name::AbstractString)
     dim_name in LONGITUDE_NAMES && return "longitude"
@@ -48,9 +49,10 @@ end
 """
     AuxCoord
 
-A dimension of `N`-D auxillary coordinates with metadata attached to it such as
-name, spans, units, bounds, and attributes. Each auxillary coordinate must span
-`N` `Dim`ensions.
+An auxiliary coordinate of `N`-D values with metadata attached to it such as
+name, spans, units, bounds, and attributes.
+
+The spans are the names of the `N` dimensions that it lies over.
 """
 struct AuxCoord{
     N,
@@ -74,14 +76,16 @@ end
         attributes = Dict{String, Any}(),
     )
 
-Construct a `Dim`ension from its `name` and `values` with optional metadata of
-`units`, `bounds`, and `attributes`.
+Construct a `Dim` from its `name` and `values` with optional metadata of `units`,
+`bounds`, and `attributes`.
 
 The `values` must be one-dimensional. The `bounds`, if given, have size
 `(2, length(values))`, where `bounds[:, i]` are the start and end of the `i`th
 cell. An empty `units` means the dimension is dimensionless.
 
-Also, see [`AuxCoord`](@ref).
+The `values` and `bounds` are stored without copying.
+
+See also [`AuxCoord`](@ref).
 """
 function Dim(
     name,
@@ -118,7 +122,7 @@ end
         attributes = Dict{String, Any}(),
     )
 
-Construct a `AuxCoord` from its `name`, `spans`, and `values` with optional
+Construct an `AuxCoord` from its `name`, `spans`, and `values` with optional
 metadata of `units`, `bounds`, and `attributes`.
 
 The `spans` are the names of the dimensions that the auxiliary coordinate lies
@@ -127,6 +131,10 @@ each dimension of `values`, in the same order, with no repeats. The `bounds`, if
 given, have size `(nv, size(values)...)`, where `nv` is the number of vertices
 of each cell, so `bounds[:, I...]` are the vertices of the cell at
 `values[I...]`. An empty `units` means the coordinate is dimensionless.
+
+The `values` and `bounds` are stored without copying.
+
+See also [`Dim`](@ref).
 """
 function AuxCoord(
     name,
@@ -201,7 +209,7 @@ end
 """
     spans(dim::Dim)
 
-Return the spans of `dim` which is a 1-tuple of the dimension name.
+Return the spans of `dim`, which is a 1-tuple of the dimension name.
 """
 function spans(dim::Dim)
     return (name(dim),)
@@ -221,6 +229,8 @@ end
     units(coord::AbstractCoordinate)
 
 Return the units of `coord`.
+
+An empty string means that `coord` is dimensionless.
 """
 function units(coord::AbstractCoordinate)
     return coord.units[]
@@ -229,7 +239,7 @@ end
 """
     bounds(coord::AbstractCoordinate)
 
-Return the bounds of `coord`.
+Return the bounds of `coord`, or `nothing` if it has none.
 
 This is the stored array in `coord`, not a copy.
 """
@@ -251,7 +261,7 @@ end
 """
     isequispaced(dim::Dim)
 
-Return whether the values of `dim` is equispaced.
+Return whether the values of `dim` are equispaced.
 """
 function isequispaced(dim::Dim)
     return _isequispaced(coord_values(dim))
@@ -260,7 +270,9 @@ end
 """
     Base.getindex(dim::Dim, ind::Union{AbstractVector, Colon})
 
-Return a subset of `dim` as selected by the indices `inds` as a `Dim`.
+Return a subset of `dim` as selected by the indices `ind` as a `Dim`.
+
+The bounds are subset in the same way.
 
 !!! note "Integer indices"
     Integer indices are not supported because that would remove the dimension.
@@ -287,8 +299,13 @@ end
         inds::Union{AbstractVector, Colon, Integer}...,
     )
 
-Return a subset of `aux_coord` as selected by the indices `inds` as a
+Return a subset of `aux_coord` as selected by the indices `inds` as an
 `AuxCoord`.
+
+The bounds are subset in the same way.
+
+An integer index removes the corresponding span. Using only integers is an error
+because that would leave no spans.
 """
 function Base.getindex(
     aux_coord::AuxCoord,
@@ -316,6 +333,9 @@ function Base.getindex(
     )
 end
 
+# Implement firstindex and lastindex for Dim and AuxCoord to support `begin` and
+# `end` when indexing
+
 """
     Base.firstindex(dim::Dim)
 
@@ -335,33 +355,40 @@ function Base.lastindex(dim::Dim)
 end
 
 """
-    Base.firstindex(aux_coord::AuxCoord, d)
+    Base.firstindex(aux_coord::AuxCoord, d = 1)
 
 Return the first index along the `d`-th dimension of `aux_coord`.
 """
-function Base.firstindex(aux_coord::AuxCoord, d)
+function Base.firstindex(aux_coord::AuxCoord, d = 1)
     firstindex(coord_values(aux_coord), d)
 end
 
 """
-    Base.lastindex(aux_coord::AuxCoord, d)
+    Base.lastindex(aux_coord::AuxCoord, d = 1)
 
 Return the last index along the `d`-th dimension of `aux_coord`.
 """
-function Base.lastindex(aux_coord::AuxCoord, d)
+function Base.lastindex(aux_coord::AuxCoord, d = 1)
     lastindex(coord_values(aux_coord), d)
 end
 
-# TODO: show(io::IO, ::MIME"text/plain", x)
-# TODO: Fix this for string intp and vectors
-# TODO: 0 elements vs 0 element
+# NOTE: Everything above this file have been skimmed through and approved by me
 
 """
     Base.show(io::IO, dim::Dim)
 
-TODO: Write docs and review this.
+Print the name and length of `dim` on a single line.
 """
 function Base.show(io::IO, dim::Dim)
+    print(io, "Dim(\"$(name(dim))\", length $(length(coord_values(dim))))")
+end
+
+"""
+    Base.show(io::IO, ::MIME"text/plain", dim::Dim)
+
+Print the attributes, size, and range of values of `dim`.
+"""
+function Base.show(io::IO, ::MIME"text/plain", dim::Dim)
     printstyled(io, "Attributes:\n", bold = true, color = :green)
     _print_attributes(io, _shown_attributes(dim), "  ")
     printstyled(io, "Dimension:\n", bold = true, color = :green)
@@ -371,22 +398,43 @@ end
 """
     Base.show(io::IO, aux_coord::AuxCoord)
 
-TODO: Write docs and review this.
+Print the name, spans, and size of `aux_coord` on a single line.
 """
 function Base.show(io::IO, aux_coord::AuxCoord)
+    dims = join(spans(aux_coord), ", ")
+    sizes = join(size(coord_values(aux_coord)), "×")
+    print(io, "AuxCoord(\"$(name(aux_coord))\" over ($dims), size $sizes)")
+end
+
+"""
+    Base.show(io::IO, ::MIME"text/plain", aux_coord::AuxCoord)
+
+Print the attributes, size, and range of values of `aux_coord`.
+"""
+function Base.show(io::IO, ::MIME"text/plain", aux_coord::AuxCoord)
     printstyled(io, "Attributes:\n", bold = true, color = :green)
     _print_attributes(io, _shown_attributes(aux_coord), "  ")
     printstyled(io, "Auxiliary coordinate:\n", bold = true, color = :green)
     _print_coord(io, aux_coord, length(name(aux_coord)))
 end
 
-# Units are stored apart from the other attributes, so show them first
+"""
+    _shown_attributes(coord::AbstractCoordinate)
+
+Return the attributes of `coord` as a vector of pairs, starting with the units if
+there are any.
+"""
 function _shown_attributes(coord::AbstractCoordinate)
     shown = Pair{String, Any}[]
     isempty(units(coord)) || push!(shown, "units" => units(coord))
     return append!(shown, attributes(coord))
 end
 
+"""
+    _print_attributes(io, attribs, indent)
+
+Print each of `attribs` on its own line, starting with `indent`.
+"""
 function _print_attributes(io, attribs, indent)
     max_length = maximum(length(key) for (key, _) in attribs; init = 0)
     for (key, val) in attribs
@@ -396,14 +444,23 @@ function _print_attributes(io, attribs, indent)
     return nothing
 end
 
-# One line per coordinate, with the name padded to name_width
+"""
+    _print_coord(io, dim::Dim, name_width)
+
+Print `dim` on one line, with the name padded to `name_width`.
+"""
 function _print_coord(io, dim::Dim, name_width)
     printstyled(io, "  " * rpad(name(dim), name_width), color = :light_green)
     print(io, " with ")
     values = coord_values(dim)
-    printstyled(io, "$(length(values)) ", color = :light_cyan)
-    if length(values) >= 2
-        print(io, "elements (")
+    printstyled(io, "$(length(values))", color = :light_cyan)
+    print(io, length(values) == 1 ? " element" : " elements")
+    if length(values) == 1
+        print(io, " (")
+        printstyled(io, "$(first(values))", color = :light_cyan)
+        print(io, ")")
+    elseif nonmissingtype(eltype(values)) <: Real && !isempty(values)
+        print(io, " (")
         if issorted(values) || issorted(values, rev = true)
             printstyled(io, "$(first(values))", color = :light_cyan)
             print(io, " to ")
@@ -412,18 +469,18 @@ function _print_coord(io, dim::Dim, name_width)
             printstyled(io, "not sorted", color = :red)
         end
         print(io, ")")
-    elseif length(values) == 1
-        print(io, "element (")
-        printstyled(io, "$(first(values))", color = :light_cyan)
-        print(io, ")")
-    else
-        print(io, "elements")
     end
     isnothing(bounds(dim)) || print(io, " and bounds")
     return nothing
 end
 
 # Aux coordinates need not be sorted, so show the range of their values
+"""
+    _print_coord(io, aux_coord::AuxCoord, name_width)
+
+Print the minimum and maximum of the values of `aux_coord` to `io` with a width
+of `name_width`.
+"""
 function _print_coord(io, aux_coord::AuxCoord, name_width)
     printstyled(
         io,
@@ -437,9 +494,9 @@ function _print_coord(io, aux_coord::AuxCoord, name_width)
     numbers = skipmissing(values)
     if nonmissingtype(eltype(values)) <: Real && !isempty(numbers)
         low, high = extrema(numbers)
-        print(io, " (")
+        print(io, " (min ")
         printstyled(io, "$low", color = :light_cyan)
-        print(io, " to ")
+        print(io, ", max ")
         printstyled(io, "$high", color = :light_cyan)
         print(io, ")")
     end
