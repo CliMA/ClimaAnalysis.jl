@@ -71,6 +71,10 @@ function _geomakie_plot_on_globe!(
         end
     end
 
+    # The data must be indexed as (lon, lat) to match the arguments of the plotting function
+    var.index2dim == [lat_name, lon_name] &&
+        (var = permutedims(var, (lon_name, lat_name)))
+
     lon = var.dims[lon_name]
     lat = var.dims[lat_name]
 

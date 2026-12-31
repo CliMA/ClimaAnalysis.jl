@@ -334,3 +334,49 @@ end
     )
     Makie.save(joinpath(tmp_dir, "surface_plot.png"), fig)
 end
+
+@testset "Plot on globe with lat-lon dimension order" begin
+    lon = collect(range(-180.0, 180.0, 37))
+    attribs = (long_name = "idk", short_name = "short", units = "K")
+
+    # With equally sized dimensions, transposed data does not error, so both equal
+    # and unequal sizes are tested
+    for nlat in (19, 37)
+        lat = collect(range(-90.0, 90.0, nlat))
+        data = [x + 1000.0 * y for y in lat, x in lon]
+        var =
+            TemplateVar() |>
+            add_dim("lat", lat, units = "degrees") |>
+            add_dim("lon", lon, units = "degrees") |>
+            add_attribs(; attribs...) |>
+            add_data(; data) |>
+            initialize
+
+        for plot_fn! in (
+            ClimaAnalysis.Visualize.heatmap2D_on_globe!,
+            ClimaAnalysis.Visualize.contour2D_on_globe!,
+        )
+            fig = Makie.Figure()
+            plot_fn!(fig, var)
+            ax = only(filter(x -> x isa GeoMakie.GeoAxis, fig.content))
+            # Find the plot of the data among the coastlines and other plots
+            plot = first(
+                p for p in ax.scene.plots if
+                p isa Union{Makie.Surface, Makie.Contourf}
+            )
+            @test plot[3][] == permutedims(data)
+        end
+
+        fig = Makie.Figure()
+        ClimaAnalysis.Visualize.plot_bias_on_globe!(
+            fig,
+            var,
+            var,
+            cmap_extrema = (-1.0, 1.0),
+        )
+
+        # The input is not modified
+        @test collect(keys(var.dims)) == ["lat", "lon"]
+        @test var.data == data
+    end
+end
