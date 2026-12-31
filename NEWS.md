@@ -3,6 +3,13 @@ ClimaAnalysis.jl Release Notes
 main
 -------
 
+## Bug fixes
+
+- `heatmap2D_on_globe!`, `contour2D_on_globe!`, and `plot_bias_on_globe!` now
+  work when the dimensions of the `OutputVar` are ordered as latitude and then
+  longitude. Before, the plot errored or, if both dimensions had the same
+  length, showed transposed data.
+
 v0.5.26
 -------
 
